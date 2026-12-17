@@ -8,7 +8,7 @@ import openpyxl
 import pdfplumber
 from docx import Document
 
-from app.core.engines import find_libreoffice
+from app.core.engines import find_libreoffice, subprocess_kwargs
 
 
 def office_to_pdf(
@@ -30,11 +30,18 @@ def office_to_pdf(
     profile_dir.mkdir(parents=True, exist_ok=True)
     profile_uri = profile_dir.resolve().as_uri()
 
+    lo_exe = Path(lo.path)
+    lo_com = lo_exe.with_name("soffice.com")
+    runner = str(lo_com) if lo_com.exists() else str(lo_exe)
+
     cmd = [
-        lo.path,
+        runner,
         "--headless",
         "--nologo",
         "--nofirststartwizard",
+        "--nodefault",
+        "--norestore",
+        "--nolockcheck",
         f"-env:UserInstallation={profile_uri}",
         "--convert-to",
         "pdf",
@@ -44,7 +51,7 @@ def office_to_pdf(
     ]
 
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180, **subprocess_kwargs())
         if proc.returncode != 0:
             raise RuntimeError(f"LibreOffice retornou erro: {proc.stderr or proc.stdout}")
     finally:

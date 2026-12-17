@@ -16,8 +16,8 @@ export async function fetchConfig(): Promise<BrandingConfig> {
   return res.json()
 }
 
-export async function fetchHealth(): Promise<HealthResponse> {
-  const res = await fetch('/api/health')
+export async function fetchHealth(refresh = false): Promise<HealthResponse> {
+  const res = await fetch(`/api/health${refresh ? '?refresh=true' : ''}`)
   if (!res.ok) throw new Error(await parseError(res))
   return res.json()
 }

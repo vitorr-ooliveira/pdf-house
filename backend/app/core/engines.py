@@ -1,11 +1,25 @@
+import configparser
 import glob
 import shutil
 import subprocess
+import sys
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from app.config import settings
+
+_cache_lock = threading.Lock()
+_engines_cache: dict[str, "EngineStatus"] | None = None
+
+
+def subprocess_kwargs() -> dict[str, Any]:
+    """Impede abertura de janelas de console no Windows e bloqueia leitura de stdin."""
+    kwargs: dict[str, Any] = {"stdin": subprocess.DEVNULL}
+    if sys.platform == "win32" and hasattr(subprocess, "CREATE_NO_WINDOW"):
+        kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+    return kwargs
 
 
 @dataclass
@@ -37,6 +51,7 @@ def _run_quick(cmd: list[str], timeout: int = 8) -> tuple[int, str]:
             timeout=timeout,
             encoding="utf-8",
             errors="replace",
+            **subprocess_kwargs(),
         )
         out = (proc.stdout or "") + "\n" + (proc.stderr or "")
         return proc.returncode, out.strip()
@@ -122,6 +137,26 @@ def find_tesseract() -> EngineStatus:
     )
 
 
+def _read_libreoffice_version_ini(soffice_path: Path) -> str | None:
+    """Lê a versão do LibreOffice via program/version.ini sem abrir processo GUI."""
+    ini_path = soffice_path.parent / "version.ini"
+    if not ini_path.exists():
+        return None
+    try:
+        cp = configparser.ConfigParser(interpolation=None)
+        cp.read(ini_path, encoding="utf-8")
+        if cp.has_section("Version"):
+            prod_ver = cp.get("Version", "ProductVersion", fallback="").strip()
+            build_id = cp.get("Version", "buildid", fallback="").strip()
+            if prod_ver:
+                return f"LibreOffice {prod_ver}"
+            if build_id:
+                return f"LibreOffice ({build_id})"
+    except Exception:
+        pass
+    return None
+
+
 def find_libreoffice() -> EngineStatus:
     candidates: list[str] = []
     if settings.LIBREOFFICE_PATH:
@@ -139,8 +174,13 @@ def find_libreoffice() -> EngineStatus:
     for cand in candidates:
         p = Path(cand)
         if p.exists():
-            code, out = _run_quick([str(p), "--version"], timeout=10)
-            version = out.splitlines()[0].strip() if code == 0 and out else None
+            # Nunca executa soffice.exe --version (no Windows abre janela com 'Press Enter to continue...')
+            version = _read_libreoffice_version_ini(p)
+            if not version:
+                soffice_com = p.with_name("soffice.com")
+                if soffice_com.exists():
+                    code, out = _run_quick([str(soffice_com), "--version"], timeout=10)
+                    version = out.splitlines()[0].strip() if code == 0 and out else None
             return EngineStatus(
                 name="libreoffice",
                 available=True,
@@ -193,10 +233,16 @@ def find_verapdf() -> EngineStatus:
     )
 
 
-def get_all_engines_status() -> dict[str, EngineStatus]:
-    return {
-        "ghostscript": find_ghostscript(),
-        "tesseract": find_tesseract(),
-        "libreoffice": find_libreoffice(),
-        "verapdf": find_verapdf(),
-    }
+def get_all_engines_status(refresh: bool = False) -> dict[str, EngineStatus]:
+    global _engines_cache
+    with _cache_lock:
+        if _engines_cache is not None and not refresh:
+            return _engines_cache
+        fresh = {
+            "ghostscript": find_ghostscript(),
+            "tesseract": find_tesseract(),
+            "libreoffice": find_libreoffice(),
+            "verapdf": find_verapdf(),
+        }
+        _engines_cache = fresh
+        return fresh

@@ -11,8 +11,8 @@ if (-not (Test-Path $WinSWPath)) {
     exit 1
 }
 
-$ServiceExe = Join-Path $PSScriptRoot "DocFlowService.exe"
-$ServiceXml = Join-Path $PSScriptRoot "DocFlowService.xml"
+$ServiceExe = Join-Path $PSScriptRoot "PDFConversor.exe"
+$ServiceXml = Join-Path $PSScriptRoot "PDFConversor.xml"
 
 Copy-Item $WinSWPath $ServiceExe -Force
 $template = Get-Content (Join-Path $PSScriptRoot "winsw-conversor.xml.template") -Raw
@@ -24,4 +24,4 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $ServiceExe start
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "Servico DocFlowInterno instalado e iniciado na porta 8080!" -ForegroundColor Green
+Write-Host "Servico PDFConversor instalado e iniciado na porta 8080!" -ForegroundColor Green

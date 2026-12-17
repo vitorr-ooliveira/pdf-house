@@ -5,7 +5,7 @@ from typing import Callable
 import pikepdf
 from PIL import ImageCms
 
-from app.core.engines import find_ghostscript, find_verapdf
+from app.core.engines import find_ghostscript, find_verapdf, subprocess_kwargs
 
 VALID_PDFA_LEVELS: dict[str, int] = {"1b": 1, "2b": 2, "3b": 3}
 RESOURCES_DIR = Path(__file__).resolve().parents[1] / "resources"
@@ -81,6 +81,7 @@ def validate_with_verapdf(pdf_path: Path) -> tuple[bool | None, str | None]:
             timeout=60,
             encoding="utf-8",
             errors="replace",
+            **subprocess_kwargs(),
         )
         out = ((proc.stdout or "") + "\n" + (proc.stderr or "")).upper()
         if "PASS" in out and "FAIL" not in out:
@@ -127,7 +128,7 @@ def compress_pdf(
             f"-sOutputFile={output_path}",
             str(input_path),
         ]
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180, **subprocess_kwargs())
         if proc.returncode != 0 or not output_path.exists():
             raise RuntimeError(f"Ghostscript falhou ao comprimir o PDF: {proc.stderr or proc.stdout}")
         if progress_cb:
@@ -205,7 +206,7 @@ def convert_to_pdfa(
 
     try:
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=240, **subprocess_kwargs())
         except subprocess.TimeoutExpired:
             raise RuntimeError(
                 "A conversão para PDF/A excedeu o tempo limite de 4 minutos. "

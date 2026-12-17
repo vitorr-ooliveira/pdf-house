@@ -22,8 +22,8 @@ export function App() {
   const [selectedTool, setSelectedTool] = useState<ToolDefinition | null>(null)
   const [showHealthModal, setShowHealthModal] = useState(false)
 
-  const refreshHealth = useCallback(() => {
-    fetchHealth().then(setHealth).catch(() => {})
+  const refreshHealth = useCallback((forceRefresh = false) => {
+    fetchHealth(forceRefresh).then(setHealth).catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function App() {
         }
       })
       .catch(() => {})
-    refreshHealth()
+    refreshHealth(false)
   }, [refreshHealth])
 
   return (
@@ -75,7 +75,7 @@ export function App() {
         <HealthModal
           health={health}
           onClose={() => setShowHealthModal(false)}
-          onRefresh={refreshHealth}
+          onRefresh={() => refreshHealth(true)}
         />
       )}
     </div>

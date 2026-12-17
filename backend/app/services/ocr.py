@@ -5,7 +5,7 @@ from typing import Callable
 import pikepdf
 import pypdfium2 as pdfium
 
-from app.core.engines import find_tesseract
+from app.core.engines import find_tesseract, subprocess_kwargs
 
 
 def ocr_to_searchable_pdf(
@@ -34,7 +34,7 @@ def ocr_to_searchable_pdf(
                 progress_cb(40, "Reconhecendo texto da imagem via Tesseract OCR...")
             out_base = work_dir / "page_001"
             cmd = [tess.path, str(input_path), str(out_base), "-l", lang, "pdf"]
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180, **subprocess_kwargs())
             out_pdf = work_dir / "page_001.pdf"
             if proc.returncode != 0 or not out_pdf.exists():
                 raise RuntimeError(f"Tesseract falhou: {proc.stderr or proc.stdout}")
@@ -69,7 +69,7 @@ def ocr_to_searchable_pdf(
 
                 out_base = work_dir / f"page_{idx + 1:04d}"
                 cmd = [tess.path, str(img_path), str(out_base), "-l", lang, "pdf"]
-                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180, **subprocess_kwargs())
                 img_path.unlink(missing_ok=True)
                 part_pdf = work_dir / f"page_{idx + 1:04d}.pdf"
                 if proc.returncode != 0 or not part_pdf.exists():
