@@ -1,0 +1,14 @@
+<service>
+  <id>DocFlowInterno</id>
+  <name>DocFlow Interno (Manipulacao de Documentos)</name>
+  <description>Servico web interno para manipulacao, conversao e OCR de documentos da empresa.</description>
+  <executable>{{BACKEND_DIR}}\.venv\Scripts\python.exe</executable>
+  <!-- Dica: ao publicar exclusivamente atras do XAMPP, voce pode trocar 0.0.0.0 por 127.0.0.1 -->
+  <arguments>-m uvicorn app.main:app --host 0.0.0.0 --port 8080 --workers 1</arguments>
+  <workingdirectory>{{BACKEND_DIR}}</workingdirectory>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+  <onfailure action="restart" delay="5 sec" />
+</service>

@@ -1,0 +1,40 @@
+# VirtualHost Apache (XAMPP) para publicar o DocFlow Interno sem porta :8080
+<VirtualHost *:80>
+    ServerName {{SERVER_NAME}}
+
+    ProxyPreserveHost On
+    ProxyRequests Off
+    ProxyTimeout 300
+    LimitRequestBody 115343360
+
+    RequestHeader set X-Forwarded-Proto "http"
+
+    ProxyPass / http://127.0.0.1:{{BACKEND_PORT}}/
+    ProxyPassReverse / http://127.0.0.1:{{BACKEND_PORT}}/
+
+    ErrorLog "logs/docflow-error.log"
+    CustomLog "logs/docflow-access.log" common
+</VirtualHost>
+
+# Opcional (Recomendado para habilitar instalacao como PWA no Edge/Chrome):
+# Descomente o bloco abaixo apos gerar/instalar o certificado SSL interno no servidor.
+# <VirtualHost *:443>
+#     ServerName {{SERVER_NAME}}
+#
+#     SSLEngine on
+#     SSLCertificateFile "conf/ssl.crt/server.crt"
+#     SSLCertificateKeyFile "conf/ssl.key/server.key"
+#
+#     ProxyPreserveHost On
+#     ProxyRequests Off
+#     ProxyTimeout 300
+#     LimitRequestBody 115343360
+#
+#     RequestHeader set X-Forwarded-Proto "https"
+#
+#     ProxyPass / http://127.0.0.1:{{BACKEND_PORT}}/
+#     ProxyPassReverse / http://127.0.0.1:{{BACKEND_PORT}}/
+#
+#     ErrorLog "logs/docflow-ssl-error.log"
+#     CustomLog "logs/docflow-ssl-access.log" common
+# </VirtualHost>
