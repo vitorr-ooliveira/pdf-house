@@ -1,0 +1,29 @@
+# Python
+backend/.venv/
+.venv/
+**/__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+*.egg-info/
+.env
+
+# Arquivos temporarios de jobs (LGPD)
+backend/.tmp_jobs/
+
+# Frontend & Build estatico
+frontend/node_modules/
+frontend/dist/
+backend/static_dist/
+*.tsbuildinfo
+
+# Windows Service (WinSW) & Logs
+deploy/DocFlowService.exe
+deploy/DocFlowService.xml
+*.log
+
+# SO / IDE
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
